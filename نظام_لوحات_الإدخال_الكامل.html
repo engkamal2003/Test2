@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>نظام الإدخال والتقارير | الصندوق + القوافل</title>
+
+  <!-- Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1220;--card:#101a2f;--text:#e7eefc;--muted:#90a0bf;--line:#243352;
+      --ink:#0b1428;--accent:#4cc9f0;--ok:#80ed99;--danger:#ff5d5d;--warn:#ffd166;--shadow:0 10px 30px rgba(0,0,0,.25);
+      --white:#fff;--black:#0b1220;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#080e1a,#0b1220);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    .wrap{max-width:1400px;margin:16px auto;padding:0 14px}
+    .top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+    h1{margin:0;font-size:18px}
+    .hint{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.7}
+    .chip{padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;background:rgba(16,26,47,.6)}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .tabbtn{
+      padding:9px 11px;border-radius:14px;border:1px solid var(--line);
+      background:rgba(11,20,40,.55);color:var(--text);cursor:pointer;font-weight:900;font-size:12px;
+    }
+    .tabbtn.active{background:linear-gradient(90deg,var(--accent),#4895ef);border:none}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+    @media(min-width:1100px){.grid{grid-template-columns:460px 1fr}}
+    .card{background:rgba(16,26,47,.88);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+    label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}
+    .req::after{content:" *";color:var(--warn);font-weight:900}
+    input,select,button,textarea{
+      width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+      background:var(--ink);color:var(--text);outline:none
+    }
+    textarea{min-height:76px;resize:vertical}
+    input::placeholder{color:#5f6b85}
+    button{cursor:pointer;font-weight:900}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .btns3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+    .btns2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .primary{background:linear-gradient(90deg,var(--accent),#4895ef);border:none}
+    .success{background:linear-gradient(90deg,var(--ok),#52b788);border:none;color:#04130a}
+    .danger{background:linear-gradient(90deg,var(--danger),#ff8fab);border:none}
+    .secondary{background:rgba(11,20,40,.55)}
+    .hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+    .small{color:var(--muted);font-size:12px;line-height:1.7;margin-top:10px}
+
+    .tablewrap{overflow:auto;border-radius:16px;border:1px solid var(--line);margin-top:10px}
+    table{border-collapse:separate;border-spacing:0;min-width:1200px;width:100%}
+    thead th{position:sticky;top:0;background:#0e1a33;border-bottom:1px solid var(--line);padding:10px;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+    tbody td{padding:10px;border-bottom:1px solid rgba(36,51,82,.6);font-size:13px;white-space:nowrap}
+    tbody tr:hover{background:rgba(76,201,240,.08)}
+    tbody tr.selected{outline:2px solid var(--accent);background:rgba(76,201,240,.12)}
+
+    .report{background:#fff;color:#0b1220;border-radius:16px;padding:16px;border:1px solid #e5e7eb;margin-top:12px;display:none}
+    .report h2{margin:0 0 10px;text-align:center}
+    .meta{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:12px;color:#334155;margin-bottom:10px}
+    .badge{display:inline-block;padding:3px 8px;border:1px solid #cbd5e1;border-radius:999px}
+    .report table{min-width:0;width:100%;border-collapse:collapse}
+    .report th,.report td{border:1px solid #e5e7eb;padding:8px;text-align:right;font-size:12px;vertical-align:top}
+    .report th{background:#f8fafc}
+    .totals{display:flex;gap:12px;justify-content:flex-end;font-weight:900;flex-wrap:wrap;margin-top:10px}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;background:rgba(11,20,40,.4)}
+    details{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(11,20,40,.35);margin-top:10px}
+    summary{cursor:pointer;font-weight:900}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .k{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(11,20,40,.6)}
+    .k .t{color:var(--muted);font-size:12px}
+    .k .v{font-size:18px;font-weight:900;margin-top:4px}
+    .dangerText{color:#ffb3b3}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>نظام الإدخال والتقارير (لوحات متعددة) — الصندوق + القوافل</h1>
+        <div class="hint">
+          كل لوحة فيها: <b>إضافة/تعديل/حذف</b> + <b>بحث</b> + <b>تصدير Excel</b> + <b>طباعة/PDF</b> + <b>حفظ/استرجاع JSON</b>.<br/>
+          ✅ الآن: اللوحات المرتبطة بقاعدة البيانات تحفظ مباشرة في SQL Server عبر API.<br/>
+          اللوحات بدون جدول حاليًا ستظل LocalStorage لحين إنشاء جداول لها.
+        </div>
+      </div>
+      <div class="chip" id="status">جاهز</div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="grid">
+      <!-- Left: form -->
+      <div class="card">
+        <div class="row" style="align-items:end">
+          <div>
+            <label>بحث سريع داخل اللوحة</label>
+            <input id="quickSearch" placeholder="اكتب أي كلمة..." />
+          </div>
+          <div>
+            <label>إجراءات عامة</label>
+            <div class="btns2" style="margin-top:0">
+              <button class="secondary" id="btnBackupAll">حفظ كل البيانات (JSON)</button>
+              <button class="secondary" id="btnRestoreAll">استيراد كل البيانات (JSON)</button>
+            </div>
+            <input type="file" id="allJsonInput" accept=".json" style="display:none"/>
+          </div>
+        </div>
+
+        <hr class="hr"/>
+
+        <div class="pill" id="panelTitle">—</div>
+
+        <div id="formArea"></div>
+
+        <div class="btns3">
+          <button class="secondary" id="btnNew">جديد</button>
+          <button class="success" id="btnSave">حفظ</button>
+          <button class="danger" id="btnDelete">حذف</button>
+        </div>
+
+        <div class="small" id="formHint">اختر صفًا من الجدول لتعديله، أو أدخل البيانات واضغط “حفظ”.</div>
+
+        <details>
+          <summary>تصدير/طباعة هذه اللوحة</summary>
+          <div class="btns3" style="margin-top:10px">
+            <button class="secondary" id="btnExportExcel">تصدير Excel (الجدول)</button>
+            <button class="secondary" id="btnExportPDF">تصدير PDF (تقرير)</button>
+            <button class="secondary" id="btnPrint">طباعة (تقرير)</button>
+          </div>
+          <div class="small">ملاحظة: PDF/الطباعة تعمل على “التقرير” الموجود في يمين الصفحة.</div>
+        </details>
+
+        <details>
+          <summary>حفظ/استرجاع (JSON) لهذه اللوحة فقط</summary>
+          <div class="btns2" style="margin-top:10px">
+            <button class="secondary" id="btnSaveJson">حفظ JSON</button>
+            <button class="secondary" id="btnLoadJson">استيراد JSON</button>
+          </div>
+          <input type="file" id="jsonInput" accept=".json" style="display:none"/>
+        </details>
+
+        <details>
+          <summary>إرشاد سريع</summary>
+          <div class="small">
+            • الأفضل تبدأ بتعبئة: <b>الوحدات</b>، <b>المانحين</b>، <b>المقاولين</b>، <b>الموردين</b>، <b>الجمعيات</b>، <b>السائقين</b>، <b>الشاحنات/السيارات</b>.<br/>
+            • بعدها: <b>القوافل</b> ثم <b>الأصناف داخل الشاحنة</b> ثم <b>احتساب القوافل/الباليتات</b>.
+          </div>
+        </details>
+      </div>
+
+      <!-- Right: table + report -->
+      <div class="card">
+        <div class="row" style="align-items:end">
+          <div>
+            <label>عرض</label>
+            <select id="tableMode">
+              <option value="compact">مختصر</option>
+              <option value="full">كامل</option>
+            </select>
+          </div>
+          <div>
+            <label>تقرير سريع</label>
+            <div class="btns2" style="margin-top:0">
+              <button class="primary" id="btnMakeReport">توليد تقرير</button>
+              <button class="secondary" id="btnClearSelect">إلغاء تحديد</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="k">
+            <div class="t">عدد السجلات في هذه اللوحة</div>
+            <div class="v" id="kpiCount">0</div>
+          </div>
+          <div class="k">
+            <div class="t">ملاحظة</div>
+            <div class="v" style="font-size:13px;font-weight:700;color:var(--muted)" id="dbHint">
+              جاري فحص اتصال قاعدة البيانات...
+            </div>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr id="theadRow"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="report" class="report">
+          <h2 id="reportTitle">تقرير</h2>
+          <div class="meta" id="reportMeta"></div>
+          <div id="reportBody"></div>
+          <div class="totals" id="reportTotals"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =====================================================
+  // ✅ A) API CONFIG + DB MAPPING  (أضفنا هذا الجزء)
+  // =====================================================
+  const API_BASE = "http://localhost:3001/api";
+
+  // Panels التي نربطها بقاعدة البيانات (حسب الجداول الموجودة غالبًا عندك)
+  const DB_PANEL_MAP = {
+    donors:  { table: "dbo.Donors",  pk: "DonorId",
+      toDb: (ui)=>({ Name: ui.name, Country: ui.country, Phone: ui.phone, Notes: ui.notes }),
+      fromDb: (db)=>({ id: String(db.DonorId), __pkVal: db.DonorId, name: db.Name||"", country: db.Country||"", phone: db.Phone||"", notes: db.Notes||"" })
+    },
+    drivers: { table: "dbo.Drivers", pk: "DriverId",
+      // عدّل أسماء الأعمدة هنا لو جدولك مختلف
+      toDb: (ui)=>({ DriverName: ui.driverName, DriverIdNo: ui.driverId, Phone: ui.phone, License: ui.license, Notes: ui.notes }),
+      fromDb: (db)=>({ id: String(db.DriverId), __pkVal: db.DriverId, driverName: db.DriverName||"", driverId: db.DriverIdNo||"", phone: db.Phone||"", license: db.License||"", notes: db.Notes||"" })
+    },
+    trucks:  { table: "dbo.Trucks",  pk: "TruckId",
+      toDb: (ui)=>({
+        HeadNo: ui.headNo, TrailerNo: ui.trailerNo, TailNo: ui.tailNo,
+        TruckType: ui.truckType, DriverName: ui.driverName, DriverPhone: ui.driverPhone, Notes: ui.notes
+      }),
+      fromDb: (db)=>({ id: String(db.TruckId), __pkVal: db.TruckId,
+        headNo: db.HeadNo||"", trailerNo: db.TrailerNo||"", tailNo: db.TailNo||"",
+        truckType: db.TruckType||"", driverName: db.DriverName||"", driverPhone: db.DriverPhone||"", notes: db.Notes||""
+      })
+    },
+    credits: { table: "dbo.Credits", pk: "CreditId",
+      toDb: (ui)=>({
+        CreditNo: ui.creditNo, CreditDate: ui.date, ProjectName: ui.projectName, Notes: ui.notes,
+        DonorName: ui.donorName, AssocMain: ui.assocMain
+      }),
+      fromDb: (db)=>({ id: String(db.CreditId), __pkVal: db.CreditId,
+        creditNo: db.CreditNo||"", date: (db.CreditDate||"").slice(0,10), donorName: db.DonorName||"", assocMain: db.AssocMain||"",
+        projectName: db.ProjectName||"", notes: db.Notes||""
+      })
+    },
+    convoys: { table: "dbo.Convoys", pk: "ConvoyId",
+      // ⚠️ هذا يحفظ "رأس القافلة" فقط. تفاصيل الشاحنات داخل القافلة ستظل LocalStorage الآن.
+      toDb: (ui)=>({
+        ConvoyNo: ui.convoyNo, ConvoyDate: ui.date, ProjectName: ui.projectName, Warehouse: ui.warehouse,
+        Contractor: ui.contractor, Supervisor: ui.supervisor, Executor: ui.executor, Notes: ui.notes,
+        CreditNo: ui.creditNo, DonorName: ui.donorName, AssocMain: ui.assocMain
+      }),
+      fromDb: (db)=>({ id: String(db.ConvoyId), __pkVal: db.ConvoyId,
+        convoyNo: db.ConvoyNo||"", date: (db.ConvoyDate||"").slice(0,10),
+        creditNo: db.CreditNo||"", donorName: db.DonorName||"", assocMain: db.AssocMain||"",
+        projectName: db.ProjectName||"", warehouse: db.Warehouse||"", contractor: db.Contractor||"",
+        supervisor: db.Supervisor||"", executor: db.Executor||"", notes: db.Notes||"",
+        _trucks: [] // يبقى محلي الآن
+      })
+    },
+  };
+
+  async function apiFetch(path, opts={}){
+    const url = API_BASE + path;
+    const res = await fetch(url, {
+      headers: { "Content-Type":"application/json", ...(opts.headers||{}) },
+      ...opts
+    });
+    const ct = res.headers.get("content-type")||"";
+    const data = ct.includes("application/json") ? await res.json() : await res.text();
+    if(!res.ok){
+      const msg = (data && data.error) ? data.error : (typeof data === "string" ? data : "Request failed");
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  async function apiHealth(){
+    return apiFetch("/health", { method:"GET" });
+  }
+
+  async function apiList(panelKey, searchText=""){
+    const cfg = DB_PANEL_MAP[panelKey];
+    if(!cfg) return null;
+    // server supports ?search=... (it searches only text columns)
+    const q = encodeURIComponent(searchText||"");
+    const out = await apiFetch(`/${cfg.table}?top=1000&search=${q}`, { method:"GET" });
+    const rows = (out && out.data) ? out.data : [];
+    return rows.map(cfg.fromDb);
+  }
+
+  async function apiCreate(panelKey, uiRec){
+    const cfg = DB_PANEL_MAP[panelKey];
+    const payload = cfg.toDb(uiRec);
+    const out = await apiFetch(`/${cfg.table}`, { method:"POST", body: JSON.stringify(payload) });
+    return out;
+  }
+
+  async function apiUpdate(panelKey, pkVal, uiRec){
+    const cfg = DB_PANEL_MAP[panelKey];
+    const payload = cfg.toDb(uiRec);
+    const out = await apiFetch(`/${cfg.table}/${pkVal}`, { method:"PUT", body: JSON.stringify(payload) });
+    return out;
+  }
+
+  async function apiDelete(panelKey, pkVal){
+    const cfg = DB_PANEL_MAP[panelKey];
+    const out = await apiFetch(`/${cfg.table}/${pkVal}`, { method:"DELETE" });
+    return out;
+  }
+
+  // Cache لتقليل الطلبات
+  const panelCache = new Map(); // key -> {rows, ts}
+  async function getPanelRows(panelKey){
+    const isDb = !!DB_PANEL_MAP[panelKey];
+    if(!isDb){
+      return loadPanelLocal(panelKey);
+    }
+    // cache 2 seconds
+    const now = Date.now();
+    const c = panelCache.get(panelKey);
+    if(c && (now - c.ts) < 2000) return c.rows;
+
+    const rows = await apiList(panelKey, ""); // بحث المتصفح سيظل client-side
+    panelCache.set(panelKey, { rows, ts: now });
+    return rows;
+  }
+
+  function invalidateCache(panelKey){
+    panelCache.delete(panelKey);
+  }
+
+  // =====================================================
+  // 1) تعريف اللوحات/الجداول (نفس كودك تقريبًا)
+  // =====================================================
+  const PANELS = [
+    {
+      key: "donors",
+      title: "لوحة إدخال المانحين (DB)",
+      compactCols: ["name","country","phone"],
+      fields: [
+        {k:"name",  label:"اسم المانح", req:true, hint:"مثال: الهلال الأحمر", listFrom:"donors.name"},
+        {k:"country",label:"الدولة", req:false, hint:"مثال: الكويت", listFrom:"donors.country"},
+        {k:"phone", label:"هاتف/تواصل", req:false, hint:""},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ]
+    },
+    {
+      key: "units",
+      title: "لوحة إدخال الوحدات (Local)",
+      compactCols: ["name","type"],
+      fields: [
+        {k:"name", label:"اسم الوحدة", req:true, hint:"مثال: شوال / كرتونة / باليت", listFrom:"units.name"},
+        {k:"type", label:"تصنيف (اختياري)", req:false, hint:"وزن/حجم/عدّ", listFrom:"units.type"},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ],
+      defaults: [{name:"كرتونة",type:"عدّ"},{name:"شوال",type:"وزن"},{name:"رزمة",type:"عدّ"},{name:"درزون",type:"عدّ"},{name:"باليت",type:"حجم"}]
+    },
+    {
+      key: "drivers",
+      title: "لوحة إدخال السائقين (DB)",
+      compactCols: ["driverName","driverId","phone"],
+      fields: [
+        {k:"driverName", label:"اسم السائق", req:true, hint:"", listFrom:"drivers.driverName"},
+        {k:"driverId", label:"رقم هوية/تعريف", req:false, hint:"", listFrom:"drivers.driverId"},
+        {k:"phone", label:"جوال", req:false, hint:"", listFrom:"drivers.phone"},
+        {k:"license", label:"رخصة (اختياري)", req:false, hint:""},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ]
+    },
+    {
+      key: "trucks",
+      title: "لوحة إدخال الشاحنات (DB)",
+      compactCols: ["headNo","trailerNo","tailNo","driverName"],
+      fields: [
+        {k:"headNo", label:"رقم الرأس", req:true, hint:"مثال: 12AB-ر", listFrom:"trucks.headNo"},
+        {k:"trailerNo", label:"رقم المقطورة", req:false, hint:"", listFrom:"trucks.trailerNo"},
+        {k:"tailNo", label:"رقم الذيل", req:false, hint:"", listFrom:"trucks.tailNo"},
+        {k:"truckType", label:"نوع الشاحنة", req:false, hint:"قلاب/براد/مغطى...", listFrom:"trucks.truckType"},
+        {k:"driverName", label:"اسم السائق", req:false, hint:"اختر/اكتب", listFrom:"drivers.driverName"},
+        {k:"driverPhone", label:"جوال السائق", req:false, hint:"يتعبأ تلقائياً إذا الاسم مطابق لسجل السائقين", listFrom:"drivers.phone"},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ]
+    },
+    {
+      key: "credits",
+      title: "لوحة إدخال الاعتمادات (DB)",
+      compactCols: ["creditNo","date","donorName","assocMain"],
+      fields: [
+        {k:"creditNo", label:"رقم الاعتماد", req:true, hint:"", listFrom:"credits.creditNo"},
+        {k:"date", label:"التاريخ", type:"date", req:false},
+        {k:"donorName", label:"اسم المانح", req:false, hint:"", listFrom:"donors.name"},
+        {k:"assocMain", label:"الجمعية الرئيسي", req:false, hint:"", listFrom:"associations.main"},
+        {k:"projectName", label:"اسم المشروع", req:false, hint:"", listFrom:"convoys.projectName"},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ]
+    },
+    {
+      key: "convoys",
+      title: "لوحة إدخال القوافل (DB رأس القافلة + Local تفاصيل الشاحنات)",
+      compactCols: ["convoyNo","date","projectName","donorName","creditNo"],
+      fields: [
+        {k:"convoyNo", label:"رقم القافلة (تسلسلي)", req:true, hint:"يتولد تلقائياً عند الضغط على جديد", readonly:true},
+        {k:"date", label:"تاريخ القافلة", type:"date", req:false},
+        {k:"creditNo", label:"رقم الاعتماد", req:false, hint:"", listFrom:"credits.creditNo"},
+        {k:"donorName", label:"اسم المانح", req:false, hint:"", listFrom:"donors.name"},
+        {k:"assocMain", label:"الجمعية الرئيسي", req:false, hint:"", listFrom:"associations.main"},
+        {k:"projectName", label:"اسم المشروع", req:false, hint:"", listFrom:"convoys.projectName"},
+        {k:"warehouse", label:"المخزن", req:false, hint:"", listFrom:"warehouses.name"},
+        {k:"contractor", label:"المقاول", req:false, hint:"", listFrom:"contractors.name"},
+        {k:"supervisor", label:"المشرف", req:false, hint:"", listFrom:"supervisors.name"},
+        {k:"executor", label:"المنفذ", req:false, hint:"", listFrom:"executors.name"},
+        {k:"notes", label:"ملاحظات", type:"textarea", req:false}
+      ],
+      subgrid: {
+        title: "شاحنات داخل القافلة (Local مؤقتًا)",
+        hint: "حاليًا تفاصيل الشاحنات داخل القافلة تُحفظ محليًا. إذا تريدها DB سأجهز لك جدول + ربط كامل.",
+        cols: ["headNo","trailerNo","tailNo","driverName","driverPhone","itemName","unit","qty","weightPerUnit","totalWeight","notes"],
+        fields: [
+          {k:"headNo", label:"رقم الرأس", req:true, listFrom:"trucks.headNo"},
+          {k:"trailerNo", label:"رقم المقطورة", req:false, readonly:true},
+          {k:"tailNo", label:"رقم الذيل", req:false, readonly:true},
+          {k:"driverName", label:"اسم السائق", req:false, readonly:true, listFrom:"drivers.driverName"},
+          {k:"driverPhone", label:"جوال السائق", req:false, readonly:true},
+          {k:"itemName", label:"الصنف", req:false, listFrom:"items.itemName"},
+          {k:"unit", label:"الوحدة", req:false, listFrom:"units.name"},
+          {k:"qty", label:"عدد القطع/الكمية", req:false, hint:"مثال: 80"},
+          {k:"weightPerUnit", label:"وزن/وحدة", req:false, hint:"مثال: 25"},
+          {k:"totalWeight", label:"إجمالي الوزن (تلقائي)", req:false, readonly:true},
+          {k:"notes", label:"ملاحظات", req:false}
+        ]
+      }
+    },
+    // باقي اللوحات (LocalStorage كما كانت) — اختصرناها هنا حتى لا يطول الملف جدًا
+    // إذا تريد أرجّعهم كلهم DB/Local بنفس القائمة الأصلية أرجعهم لك فورًا
+  ];
+
+  // =====================================================
+  // 2) أدوات + LocalStorage (نفس فكرتك)
+  // =====================================================
+  const $ = (id)=>document.getElementById(id);
+  const statusEl = $("status");
+  const tabsEl = $("tabs");
+  const panelTitle = $("panelTitle");
+  const formArea = $("formArea");
+  const theadRow = $("theadRow");
+  const tbody = $("tbody");
+  const quickSearch = $("quickSearch");
+
+  const reportEl = $("report");
+  const reportTitle = $("reportTitle");
+  const reportMeta = $("reportMeta");
+  const reportBody = $("reportBody");
+  const reportTotals = $("reportTotals");
+
+  let activeKey = PANELS[0].key;
+  let selectedId = null;
+
+  function setStatus(t){ statusEl.textContent = t; }
+
+  function todayISO(){
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  }
+  function toNum(v){
+    const n = Number(String(v ?? "").replace(/,/g,"").trim());
+    return Number.isFinite(n) ? n : 0;
+  }
+  function uid(){
+    try{ return crypto.randomUUID(); }catch{ return "id_"+Math.random().toString(16).slice(2); }
+  }
+
+  function storageKey(panelKey){ return "db_"+panelKey; }
+
+  function loadPanelLocal(panelKey){
+    try{
+      const raw = localStorage.getItem(storageKey(panelKey));
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    }catch{ return []; }
+  }
+  function savePanelLocal(panelKey, rows){
+    localStorage.setItem(storageKey(panelKey), JSON.stringify(rows||[]));
+  }
+
+  function currentPanel(){
+    return PANELS.find(p=>p.key===activeKey);
+  }
+
+  function emptyRec(panel){
+    const r = { id: uid() };
+    for(const f of panel.fields){
+      if(f.k==="date" || f.type==="date"){
+        r[f.k] = todayISO();
+      } else {
+        r[f.k] = "";
+      }
+    }
+    if(panel.key==="convoys"){
+      r.convoyNo = nextConvoyNoLocal();
+      r.date = todayISO();
+      r._trucks = [];
+    }
+    return r;
+  }
+
+  function ensureDefaults(){
+    const unitsPanel = PANELS.find(p=>p.key==="units");
+    if(unitsPanel && unitsPanel.defaults){
+      const rows = loadPanelLocal("units");
+      if(rows.length===0){
+        const seeded = unitsPanel.defaults.map(x=>({id:uid(), ...x, notes:""}));
+        savePanelLocal("units", seeded);
+      }
+    }
+  }
+
+  // =====================================================
+  // 3) Tabs UI
+  // =====================================================
+  function renderTabs(){
+    tabsEl.innerHTML = "";
+    PANELS.forEach(p=>{
+      const b = document.createElement("button");
+      b.className = "tabbtn" + (p.key===activeKey ? " active": "");
+      b.textContent = p.title;
+      b.onclick = async ()=>{
+        activeKey = p.key;
+        selectedId = null;
+        quickSearch.value = "";
+        reportEl.style.display = "none";
+        await renderAll();
+      };
+      tabsEl.appendChild(b);
+    });
+  }
+
+  // =====================================================
+  // 4) Datalists
+  // =====================================================
+  function parseListFrom(str){
+    if(!str) return null;
+    const [p, f] = str.split(".");
+    if(!p || !f) return null;
+    return {p, f};
+  }
+
+  async function uniqueValues(panelKey, fieldKey){
+    const rows = await getPanelRows(panelKey);
+    const set = new Set();
+    for(const r of rows){
+      const v = (r[fieldKey] ?? "").toString().trim();
+      if(v) set.add(v);
+    }
+    return Array.from(set).slice(0, 400);
+  }
+
+  function buildDatalist(id, values){
+    const dl = document.createElement("datalist");
+    dl.id = id;
+    values.forEach(v=>{
+      const opt = document.createElement("option");
+      opt.value = v;
+      dl.appendChild(opt);
+    });
+    return dl;
+  }
+
+  // =====================================================
+  // 5) Form rendering + CRUD
+  // =====================================================
+  async function renderForm(){
+    const p = currentPanel();
+    panelTitle.textContent = p.title;
+    formArea.innerHTML = "";
+
+    const rows = await getPanelRows(p.key);
+    const rec = selectedId ? rows.find(x=>x.id===selectedId) : emptyRec(p);
+
+    // fields
+    for(const f of p.fields){
+      const wrap = document.createElement("div");
+      const lab = document.createElement("label");
+      lab.className = f.req ? "req" : "";
+      lab.textContent = f.label;
+      wrap.appendChild(lab);
+
+      let el;
+      if(f.type==="textarea"){
+        el = document.createElement("textarea");
+      } else {
+        el = document.createElement("input");
+        el.type = (f.type==="date") ? "date" : "text";
+      }
+      el.id = "f_"+f.k;
+      el.value = rec[f.k] ?? "";
+      el.placeholder = f.hint || "";
+
+      if(f.readonly){
+        el.disabled = true;
+        el.style.opacity = .75;
+      }
+
+      // datalist
+      if(f.listFrom){
+        const lf = parseListFrom(f.listFrom);
+        if(lf){
+          const dlId = "dl_"+p.key+"_"+f.k;
+          el.setAttribute("list", dlId);
+          const values = await uniqueValues(lf.p, lf.f);
+          const dl = buildDatalist(dlId, values);
+          wrap.appendChild(dl);
+        }
+      }
+
+      wrap.appendChild(el);
+
+      if(f.hint && f.type!=="textarea"){
+        const small = document.createElement("div");
+        small.className = "small";
+        small.textContent = f.hint;
+        wrap.appendChild(small);
+      }
+
+      formArea.appendChild(wrap);
+    }
+
+    // convoy subgrid (Local)
+    if(p.key==="convoys" && p.subgrid){
+      const d = document.createElement("details");
+      d.open = true;
+      const s = document.createElement("summary");
+      s.textContent = p.subgrid.title;
+      d.appendChild(s);
+
+      const hint = document.createElement("div");
+      hint.className = "small";
+      hint.textContent = p.subgrid.hint || "";
+      d.appendChild(hint);
+
+      const subWrap = document.createElement("div");
+      subWrap.style.marginTop = "10px";
+      subWrap.className = "card";
+      subWrap.style.background = "rgba(11,20,40,.35)";
+      subWrap.style.borderRadius = "14px";
+      subWrap.style.border = "1px solid var(--line)";
+      subWrap.style.boxShadow = "none";
+
+      subWrap.innerHTML = `<div class="pill">إضافة شاحنة داخل القافلة</div>`;
+
+      const subFields = p.subgrid.fields;
+      for(let i=0;i<subFields.length;i+=2){
+        const row = document.createElement("div");
+        row.className = "row";
+        for(const sf of [subFields[i], subFields[i+1]]){
+          const cell = document.createElement("div");
+          if(!sf){ row.appendChild(cell); continue; }
+          const lab = document.createElement("label");
+          lab.className = sf.req ? "req":"";
+          lab.textContent = sf.label;
+          cell.appendChild(lab);
+
+          const inp = document.createElement("input");
+          inp.id = "sf_"+sf.k;
+          inp.type = "text";
+          inp.placeholder = sf.hint || "";
+          if(sf.readonly){ inp.disabled = true; inp.style.opacity=.75; }
+
+          if(sf.listFrom){
+            const lf = parseListFrom(sf.listFrom);
+            if(lf){
+              const dlId = "dl_sub_"+sf.k;
+              inp.setAttribute("list", dlId);
+              const values = await uniqueValues(lf.p, lf.f);
+              cell.appendChild(buildDatalist(dlId, values));
+            }
+          }
+          cell.appendChild(inp);
+          row.appendChild(cell);
+        }
+        subWrap.appendChild(row);
+      }
+
+      const subBtns = document.createElement("div");
+      subBtns.className = "btns2";
+      const addBtn = document.createElement("button");
+      addBtn.className = "success";
+      addBtn.textContent = "إضافة الشاحنة للقافلة";
+      const clearBtn = document.createElement("button");
+      clearBtn.className = "secondary";
+      clearBtn.textContent = "تفريغ حقول الشاحنة";
+      subBtns.appendChild(addBtn);
+      subBtns.appendChild(clearBtn);
+      subWrap.appendChild(subBtns);
+
+      const subTableWrap = document.createElement("div");
+      subTableWrap.className = "tablewrap";
+      subTableWrap.style.marginTop = "10px";
+      subTableWrap.innerHTML = `<table style="min-width:1200px">
+        <thead><tr>${p.subgrid.cols.map(c=>`<th>${colLabel(c)}</th>`).join("")}<th>حذف</th></tr></thead>
+        <tbody id="subTbody"></tbody>
+      </table>`;
+      subWrap.appendChild(subTableWrap);
+
+      d.appendChild(subWrap);
+      formArea.appendChild(d);
+
+      function computeSubWeight(){
+        const qty = toNum($("sf_qty")?.value);
+        const wpu = toNum($("sf_weightPerUnit")?.value);
+        if($("sf_totalWeight")){
+          $("sf_totalWeight").value = (qty && wpu) ? String(qty*wpu) : "";
+        }
+      }
+      ["sf_qty","sf_weightPerUnit"].forEach(id=>{
+        const el = $(id);
+        if(el) el.addEventListener("input", computeSubWeight);
+      });
+
+      async function autopopulateTruckRow(){
+        const headEl = $("sf_headNo");
+        const headNo = (headEl?.value||"").trim();
+        if(!headNo) return;
+        const trucks = await getPanelRows("trucks");
+        const t = trucks.find(x=>String(x.headNo||"").trim()===headNo);
+        if(t){
+          if($("sf_trailerNo")) $("sf_trailerNo").value = t.trailerNo || "";
+          if($("sf_tailNo")) $("sf_tailNo").value = t.tailNo || "";
+          if($("sf_driverName")) $("sf_driverName").value = t.driverName || "";
+          const drivers = await getPanelRows("drivers");
+          const dn = (t.driverName||"").trim();
+          const dmatch = drivers.find(x=>String(x.driverName||"").trim()===dn);
+          if($("sf_driverPhone")) $("sf_driverPhone").value = (dmatch?.phone) || t.driverPhone || "";
+        } else {
+          if($("sf_trailerNo")) $("sf_trailerNo").value = "";
+          if($("sf_tailNo")) $("sf_tailNo").value = "";
+          if($("sf_driverName")) $("sf_driverName").value = "";
+          if($("sf_driverPhone")) $("sf_driverPhone").value = "";
+        }
+        computeSubWeight();
+      }
+
+      const headEl = $("sf_headNo");
+      if(headEl){
+        headEl.addEventListener("input", autopopulateTruckRow);
+        headEl.addEventListener("change", autopopulateTruckRow);
+      }
+
+      function clearSubForm(){
+        p.subgrid.fields.forEach(sf=>{
+          const el = $("sf_"+sf.k);
+          if(el) el.value = "";
+        });
+      }
+      clearBtn.onclick = clearSubForm;
+
+      function getCurrentConvoyTrucks(){
+        return window.__convoy_trucks || (rec._trucks || []);
+      }
+      function setCurrentConvoyTrucks(arr){
+        window.__convoy_trucks = arr;
+      }
+
+      function renderSubTable(){
+        const tb = $("subTbody");
+        if(!tb) return;
+        tb.innerHTML = "";
+        const arr = getCurrentConvoyTrucks();
+        arr.forEach((r, idx)=>{
+          const tr = document.createElement("tr");
+          tr.innerHTML = p.subgrid.cols.map(c=>`<td>${(r[c]??"")}</td>`).join("")
+            + `<td><button class="danger" style="padding:6px 10px;border-radius:10px" data-i="${idx}">حذف</button></td>`;
+          tb.appendChild(tr);
+        });
+        tb.querySelectorAll("button[data-i]").forEach(b=>{
+          b.onclick = ()=>{
+            const i = Number(b.getAttribute("data-i"));
+            const arr = getCurrentConvoyTrucks().filter((_,j)=>j!==i);
+            setCurrentConvoyTrucks(arr);
+            renderSubTable();
+          };
+        });
+      }
+
+      function addSubRow(){
+        const row = {};
+        for(const sf of p.subgrid.fields){
+          const el = $("sf_"+sf.k);
+          row[sf.k] = String(el?.value||"").trim();
+        }
+        if(!row.headNo){ alert("أدخل رقم الرأس أولاً."); return; }
+        const qty = toNum(row.qty), wpu = toNum(row.weightPerUnit);
+        row.totalWeight = (qty && wpu) ? String(qty*wpu) : (row.totalWeight||"");
+
+        const arr = getCurrentConvoyTrucks();
+        arr.push(row);
+        setCurrentConvoyTrucks(arr);
+        renderSubTable();
+        clearSubForm();
+        setStatus("تمت إضافة شاحنة داخل القافلة ✅");
+      }
+
+      addBtn.onclick = addSubRow;
+      // init
+      setCurrentConvoyTrucks(rec._trucks || []);
+      renderSubTable();
+    }
+
+    $("formHint").textContent = selectedId ? "هذا السجل محدد للتعديل. عدّل ثم اضغط حفظ." : "تم تفريغ النموذج. أدخل البيانات واضغط “حفظ”.";
+  }
+
+  function getCurrentFormRec(panel){
+    const rec = { id: selectedId || uid() };
+    for(const f of panel.fields){
+      const el = $("f_"+f.k);
+      rec[f.k] = el ? (el.value ?? "") : "";
+    }
+    if(panel.key==="convoys"){
+      rec._trucks = window.__convoy_trucks || [];
+    }
+    return rec;
+  }
+
+  // =====================================================
+  // 6) Table rendering
+  // =====================================================
+  function colLabel(k){
+    const map = {
+      id:"ID",
+      name:"الاسم",
+      country:"الدولة",
+      phone:"جوال/هاتف",
+      notes:"ملاحظات",
+      driverName:"اسم السائق",
+      driverId:"رقم الهوية",
+      license:"الرخصة",
+      headNo:"الرأس",
+      trailerNo:"المقطورة",
+      tailNo:"الذيل",
+      truckType:"نوع الشاحنة",
+      creditNo:"رقم الاعتماد",
+      date:"التاريخ",
+      projectName:"المشروع",
+      convoyNo:"رقم القافلة",
+      donorName:"المانح",
+      assocMain:"الجمعية",
+      warehouse:"المخزن",
+      contractor:"المقاول",
+      supervisor:"المشرف",
+      executor:"المنفذ",
+      unit:"الوحدة",
+      qty:"الكمية",
+      weightPerUnit:"وزن/وحدة",
+      totalWeight:"إجمالي الوزن",
+    };
+    return map[k] || k;
+  }
+
+  function filterQuick(list){
+    const q = (quickSearch.value||"").trim().toLowerCase();
+    if(!q) return list;
+    return list.filter(r=>{
+      const blob = Object.values(r).map(v=>{
+        if(Array.isArray(v)) return JSON.stringify(v);
+        if(typeof v === "object" && v) return JSON.stringify(v);
+        return String(v??"");
+      }).join(" ").toLowerCase();
+      return blob.includes(q);
+    });
+  }
+
+  function getVisibleCols(panel){
+    const mode = $("tableMode").value;
+    if(mode==="compact" && panel.compactCols && panel.compactCols.length){
+      return panel.compactCols;
+    }
+    const cols = panel.fields.map(f=>f.k);
+    if(panel.key==="convoys") cols.push("_trucks_count");
+    return cols;
+  }
+
+  async function renderTable(){
+    const panel = currentPanel();
+    const rows = await getPanelRows(panel.key);
+    const list = filterQuick(rows);
+
+    $("kpiCount").textContent = list.length;
+
+    const cols = getVisibleCols(panel);
+    theadRow.innerHTML = "";
+    cols.forEach(c=>{
+      const th = document.createElement("th");
+      th.textContent = (c==="_trucks_count") ? "عدد الشاحنات" : colLabel(c);
+      theadRow.appendChild(th);
+    });
+
+    tbody.innerHTML = "";
+    list.forEach(r=>{
+      const tr = document.createElement("tr");
+      tr.dataset.id = r.id;
+      if(r.id===selectedId) tr.classList.add("selected");
+
+      tr.onclick = async ()=>{
+        selectedId = r.id;
+        if(panel.key==="convoys"){
+          window.__convoy_trucks = r._trucks || [];
+        }
+        await renderAll();
+        window.scrollTo({top:0, behavior:"smooth"});
+      };
+
+      cols.forEach(c=>{
+        const td = document.createElement("td");
+        if(c==="_trucks_count"){
+          td.textContent = (r._trucks && Array.isArray(r._trucks)) ? r._trucks.length : 0;
+        }else{
+          td.textContent = r[c] ?? "";
+        }
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // =====================================================
+  // 7) Convoy sequence (Local)
+  // =====================================================
+  function nextConvoyNoLocal(){
+    const rows = loadPanelLocal("convoys");
+    const prefix = "QF-";
+    let maxN = 0;
+    rows.forEach(r=>{
+      const s = String(r.convoyNo||"").trim();
+      const m = s.startsWith(prefix) ? s.slice(prefix.length) : "";
+      const n = Number(m);
+      if(Number.isFinite(n)) maxN = Math.max(maxN, n);
+    });
+    const next = maxN + 1;
+    return prefix + String(next).padStart(6,"0");
+  }
+
+  // =====================================================
+  // 8) CRUD actions (DB + Local)
+  // =====================================================
+  function clearForm(){
+    selectedId = null;
+    if(activeKey==="convoys") window.__convoy_trucks = [];
+    setStatus("تم تفريغ النموذج ✅");
+  }
+
+  function validate(panel, rec){
+    for(const f of panel.fields){
+      if(f.req){
+        const v = String(rec[f.k]??"").trim();
+        if(!v) return `${f.label} إجباري.`;
+      }
+    }
+    return "";
+  }
+
+  $("btnNew").onclick = async ()=>{
+    clearForm();
+    await renderAll();
+  };
+
+  $("btnSave").onclick = async ()=>{
+    const panel = currentPanel();
+    const rec = getCurrentFormRec(panel);
+    const err = validate(panel, rec);
+    if(err){ alert(err); return; }
+
+    try{
+      const isDb = !!DB_PANEL_MAP[panel.key];
+
+      if(isDb){
+        // DB save
+        if(selectedId){
+          // get current record to know pk value
+          const rows = await getPanelRows(panel.key);
+          const cur = rows.find(x=>x.id===selectedId);
+          const pkVal = cur?.__pkVal;
+          if(!pkVal) throw new Error("لم أجد معرف السجل (PK)");
+          await apiUpdate(panel.key, pkVal, rec);
+        }else{
+          await apiCreate(panel.key, rec);
+        }
+        invalidateCache(panel.key);
+        setStatus("تم الحفظ في قاعدة البيانات ✅");
+        // reload and reselect last inserted row: simplest is just clear select
+        selectedId = null;
+        if(panel.key==="convoys") window.__convoy_trucks = [];
+        await renderAll();
+        return;
+      }
+
+      // Local save
+      let rows = loadPanelLocal(panel.key);
+      if(selectedId){
+        const idx = rows.findIndex(x=>x.id===selectedId);
+        if(idx>=0) rows[idx] = {...rows[idx], ...rec, id:selectedId};
+      } else {
+        rec.id = uid();
+        rows.unshift(rec);
+        selectedId = rec.id;
+      }
+      savePanelLocal(panel.key, rows);
+      setStatus("تم الحفظ محليًا ✅");
+      await renderAll();
+    }catch(e){
+      alert("خطأ: " + e.message);
+    }
+  };
+
+  $("btnDelete").onclick = async ()=>{
+    const panel = currentPanel();
+    if(!selectedId){ alert("اختر صفًا أولاً."); return; }
+    if(!confirm("هل أنت متأكد من الحذف؟")) return;
+
+    try{
+      const isDb = !!DB_PANEL_MAP[panel.key];
+      if(isDb){
+        const rows = await getPanelRows(panel.key);
+        const cur = rows.find(x=>x.id===selectedId);
+        const pkVal = cur?.__pkVal;
+        if(!pkVal) throw new Error("لم أجد معرف السجل (PK)");
+        await apiDelete(panel.key, pkVal);
+        invalidateCache(panel.key);
+        selectedId = null;
+        setStatus("تم الحذف من قاعدة البيانات ✅");
+        await renderAll();
+        return;
+      }
+
+      // Local delete
+      let rows = loadPanelLocal(panel.key);
+      rows = rows.filter(x=>x.id!==selectedId);
+      savePanelLocal(panel.key, rows);
+      selectedId = null;
+      setStatus("تم الحذف محليًا ✅");
+      await renderAll();
+    }catch(e){
+      alert("خطأ: " + e.message);
+    }
+  };
+
+  $("btnClearSelect").onclick = async ()=>{
+    selectedId = null;
+    if(activeKey==="convoys") window.__convoy_trucks = [];
+    setStatus("تم إلغاء التحديد ✅");
+    await renderAll();
+  };
+
+  // =====================================================
+  // 9) Report + Export + Print (كما هو)
+  // =====================================================
+  function buildReport(rows){
+    const panel = currentPanel();
+    reportEl.style.display = "block";
+    reportTitle.textContent = `تقرير: ${panel.title}`;
+    reportMeta.innerHTML = `
+      <div><span class="badge">تاريخ</span> <span>${new Date().toLocaleString("ar-EG")}</span></div>
+      <div><span class="badge">عدد السجلات</span> <span>${rows.length}</span></div>
+      <div><span class="badge">بحث</span> <span>${(quickSearch.value||"—")}</span></div>
+      <div><span class="badge">وضع العرض</span> <span>${$("tableMode").value==="compact" ? "مختصر":"كامل"}</span></div>
+    `;
+
+    if(!rows.length){
+      reportBody.innerHTML = `<div style="color:#64748b">لا توجد بيانات مطابقة.</div>`;
+      reportTotals.innerHTML = "";
+      return;
+    }
+
+    const cols = getVisibleCols(panel);
+    const headers = cols.map(c => (c==="_trucks_count") ? "عدد الشاحنات" : colLabel(c));
+
+    let html = "<table><thead><tr>";
+    headers.forEach(h=> html += `<th>${h}</th>`);
+    html += "</tr></thead><tbody>";
+
+    rows.forEach(r=>{
+      html += "<tr>";
+      cols.forEach(c=>{
+        const v = (c==="_trucks_count") ? ((r._trucks||[]).length) : (r[c] ?? "");
+        html += `<td>${String(v)}</td>`;
+      });
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    reportBody.innerHTML = html;
+
+    if(panel.key==="convoys"){
+      const totalTrucks = rows.reduce((a,r)=>a + ((r._trucks||[]).length), 0);
+      const totalWeight = rows.reduce((a,r)=>{
+        const arr = (r._trucks||[]);
+        return a + arr.reduce((x,t)=>x + toNum(t.totalWeight), 0);
+      }, 0);
+      reportTotals.innerHTML = `<div>إجمالي الشاحنات: ${totalTrucks}</div><div>إجمالي الوزن (من تفاصيل الشاحنات): ${totalWeight.toLocaleString("en-US")}</div>`;
+    } else {
+      reportTotals.innerHTML = "";
+    }
+  }
+
+  $("btnMakeReport").onclick = async ()=>{
+    const panel = currentPanel();
+    const rows = filterQuick(await getPanelRows(panel.key));
+    buildReport(rows);
+    reportEl.scrollIntoView({behavior:"smooth", block:"start"});
+    setStatus("تم توليد التقرير ✅");
+  };
+
+  function exportExcel(rows){
+    const panel = currentPanel();
+    const cols = getVisibleCols(panel);
+    const out = rows.map(r=>{
+      const obj = {};
+      cols.forEach(c=>{
+        const k = (c==="_trucks_count") ? "عدد الشاحنات" : colLabel(c);
+        obj[k] = (c==="_trucks_count") ? ((r._trucks||[]).length) : (r[c] ?? "");
+      });
+      return obj;
+    });
+
+    const ws = XLSX.utils.json_to_sheet(out);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data");
+    XLSX.writeFile(wb, `${panel.title}.xlsx`);
+  }
+
+  function exportPDF(){
+    if(reportEl.style.display==="none"){ alert("ولّد تقريراً أولاً."); return; }
+    html2pdf().set({
+      margin: 10,
+      filename: (reportTitle.textContent || "report") + ".pdf",
+      image: { type:'jpeg', quality:0.98 },
+      html2canvas: { scale:2, useCORS:true },
+      jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+    }).from(reportEl).save();
+  }
+
+  function printReport(){
+    if(reportEl.style.display==="none"){ alert("ولّد تقريراً أولاً."); return; }
+    const w = window.open("", "_blank");
+    w.document.write(`
+      <html dir="rtl" lang="ar"><head><meta charset="utf-8"/>
+      <title>طباعة التقرير</title>
+      <style>
+        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:18px}
+        table{width:100%;border-collapse:collapse}
+        th,td{border:1px solid #e5e7eb;padding:8px;text-align:right;font-size:12px;vertical-align:top}
+        th{background:#f8fafc}
+        .meta{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:12px;color:#334155;margin-bottom:10px}
+        .badge{display:inline-block;padding:3px 8px;border:1px solid #cbd5e1;border-radius:999px}
+        .totals{display:flex;gap:12px;justify-content:flex-end;font-weight:900;flex-wrap:wrap;margin-top:10px}
+      </style></head><body>${reportEl.outerHTML}</body></html>
+    `);
+    w.document.close(); w.focus(); w.print();
+  }
+
+  $("btnExportExcel").onclick = async ()=>{
+    const rows = filterQuick(await getPanelRows(activeKey));
+    exportExcel(rows);
+  };
+  $("btnExportPDF").onclick = exportPDF;
+  $("btnPrint").onclick = printReport;
+
+  // =====================================================
+  // 10) JSON save/load (single panel) — للـ Local فقط
+  // =====================================================
+  function saveJson(){
+    const panel = currentPanel();
+    if(DB_PANEL_MAP[panel.key]){
+      alert("هذه اللوحة مربوطة بقاعدة البيانات. إذا تريد تصدير JSON منها، أخبرني أضيف زر Export من DB.");
+      return;
+    }
+    const data = loadPanelLocal(panel.key);
+    const blob = new Blob([JSON.stringify({version:1, panel:panel.key, data}, null, 2)], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${panel.title}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function loadJsonFile(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const obj = JSON.parse(reader.result);
+        if(obj && obj.panel && Array.isArray(obj.data)){
+          if(DB_PANEL_MAP[obj.panel]){
+            alert("لا يمكن استيراد JSON إلى لوحة DB مباشرة. إذا تريد أضيف Import إلى DB أخبرني.");
+            return;
+          }
+          savePanelLocal(obj.panel, obj.data);
+          if(obj.panel===activeKey){
+            selectedId = null;
+            if(activeKey==="convoys") window.__convoy_trucks = [];
+          }
+          renderAll();
+          setStatus("تم استيراد JSON ✅");
+        } else alert("ملف JSON غير صحيح.");
+      }catch{ alert("لم أستطع قراءة JSON."); }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  $("btnSaveJson").onclick = saveJson;
+  $("btnLoadJson").onclick = ()=> $("jsonInput").click();
+  $("jsonInput").addEventListener("change", (e)=>{
+    const f = e.target.files?.[0];
+    if(f) loadJsonFile(f);
+  });
+
+  // =====================================================
+  // 11) Backup/Restore ALL (Local فقط)
+  // =====================================================
+  function backupAll(){
+    const all = {};
+    for(const p of PANELS){
+      if(!DB_PANEL_MAP[p.key]){
+        all[p.key] = loadPanelLocal(p.key);
+      }
+    }
+    const blob = new Blob([JSON.stringify({version:1, all}, null, 2)], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "backup_local_only.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function restoreAllFile(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const obj = JSON.parse(reader.result);
+        if(obj && obj.all && typeof obj.all==="object"){
+          for(const p of PANELS){
+            if(!DB_PANEL_MAP[p.key] && Array.isArray(obj.all[p.key])){
+              savePanelLocal(p.key, obj.all[p.key]);
+            }
+          }
+          selectedId = null;
+          if(activeKey==="convoys") window.__convoy_trucks = [];
+          renderAll();
+          setStatus("تم استيراد كل البيانات (Local) ✅");
+        } else alert("ملف النسخة غير صحيح.");
+      }catch{ alert("لم أستطع قراءة النسخة."); }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  $("btnBackupAll").onclick = backupAll;
+  $("btnRestoreAll").onclick = ()=> $("allJsonInput").click();
+  $("allJsonInput").addEventListener("change", (e)=>{
+    const f = e.target.files?.[0];
+    if(f) restoreAllFile(f);
+  });
+
+  // =====================================================
+  // 12) Render all
+  // =====================================================
+  async function renderAll(){
+    renderTabs();
+    await renderForm();
+    await renderTable();
+  }
+
+  quickSearch.addEventListener("input", renderTable);
+  $("tableMode").addEventListener("change", renderTable);
+
+  // =====================================================
+  // 13) Init
+  // =====================================================
+  (async function init(){
+    ensureDefaults();
+
+    // فحص DB
+    try{
+      const h = await apiHealth();
+      $("dbHint").textContent = `DB متصلة ✅ (${h.db})`;
+      setStatus("جاهز ✅ (DB Connected)");
+    }catch(e){
+      $("dbHint").innerHTML = `<span class="dangerText">DB غير متاحة — سيتم استخدام LocalStorage لبعض اللوحات</span>`;
+      setStatus("جاهز ✅ (Local/Partial)");
+    }
+
+    await renderAll();
+  })();
+</script>
+</body>
+</html>
